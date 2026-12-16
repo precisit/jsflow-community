@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { above, byOrder } from '../order.js';
 import { toBoard, toScreen, zoomAt, fit, bounds, union, hit, topAt, handles, handleAt, resize, box } from '../geom.js';
 import { throttle, batcher, smooth } from '../rate.js';
-import { boardName, guest, cleanName, people, touch, forget, boardList, parseIndex, ago, offlineNote, mergeNote, shareLink, PEOPLE_COLOURS } from '../logic.js';
+import { boardName, guest, cleanName, people, touch, forget, boardList, parseIndex, ago, offlineNote, mergeNote, shareLink, joinErrorText, PEOPLE_COLOURS } from '../logic.js';
 import { diff, moveCaret } from '../text.js';
 
 test('order: a new shape goes on top; equal z is decided by id', () => {
@@ -199,4 +199,12 @@ test('logic: a board\'s title is its first note\'s first line, kept when a later
   let ix = touch({}, 'a', 1, 'Plan');
   ix = touch(ix, 'a', 2, undefined);
   assert.deepEqual(ix.a, { created: 1, edited: 2, title: 'Plan' });
+});
+
+test('join refusals: a busy demo in /try/\'s words, any other code as it is', () => {
+  assert.equal(joinErrorText({ code: 'too_many_rooms' }), 'The demo is busy right now. Try again in a minute.');
+  assert.equal(joinErrorText({ code: 'rate' }), 'The demo is busy right now. Try again in a minute.');
+  assert.equal(joinErrorText({ code: 'quota' }), 'The demo is busy: try again later.');
+  assert.equal(joinErrorText({ code: 'room_full' }), 'Could not join (room_full)');
+  assert.equal(joinErrorText(new Error('offline')), 'Could not join (offline)');
 });

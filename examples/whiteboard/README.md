@@ -12,7 +12,7 @@ kept (the board) and what only travels (cursors, the laser).
 ## Run it
 
 1. **Make an app** and copy its publishable key (it starts with `pk_`): in the [dashboard](https://app.jsflow.com),
-   with `http://localhost:5173` among its origins, or with `npx jsflow-cli@1.1.0 apps create whiteboard --dev`.
+   with `http://localhost:5173` among its origins, or with `npx jsflow-cli@1.1.1 apps create <your-app-id> --dev` (app ids are global: pick one of your own).
 2. **Put the key in the page:** replace `pk_YOUR_APP_KEY` in `main.js`. The page tells you until you do.
 3. **Install and start:**
 

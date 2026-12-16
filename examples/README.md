@@ -1,8 +1,7 @@
 # jsflow examples
 
 Small, complete pages that use the SDK, each in its own folder. Most are one `index.html` with no build step (below); `whiteboard/` and
-`yjs-editor/` are projects you build with npm. The one-page examples load the SDK from the CDN at an exact version and use the shared demo key, which works on `http://localhost` and `http://127.0.0.1`
-only. For your own app, replace the key with the one from the dashboard.
+`yjs-editor/` are projects you build with npm. The one-page examples load the SDK from the CDN at an exact version and carry a placeholder key: put your app's publishable key in `APP` (dashboard, Keys). An app created with `jsflow apps create <id> --dev` also works on `http://localhost` and `http://127.0.0.1`.
 
 Serve this folder over HTTP (a `file://` page has no origin the service accepts) and open an example in two tabs:
 
@@ -23,8 +22,7 @@ cd examples && python3 -m http.server 8080
 
 ### `buzzers/` on phones
 
-The shared demo key works on `localhost` only, and a phone cannot reach your computer's `localhost`, so this example has a placeholder
-key (`APP` in the page; the page says so until you replace it). Make an app in the dashboard, put its publishable key in `APP`, and add the
+A phone cannot reach your computer's `localhost`, so this example's placeholder key (`APP` in the page; the page says so until you replace it) needs an app whose origins include the address your phones use. Make an app in the dashboard, put its publishable key in `APP`, and add the
 address your phones will use to the app's origins, either:
 
 - your computer's address on the same Wi-Fi: serve the folder as above, find your computer's address on that network (the one a phone

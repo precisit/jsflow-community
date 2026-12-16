@@ -2,6 +2,10 @@
 
 This plugin gives your coding agent one skill, `jsflow`. It teaches the agent to build with [jsflow](https://jsflow.com) (rooms of browsers that exchange messages directly, through the `jsflow-sdk`) and to manage a jsflow account through the `jsflow` command line: apps, origins, keys, usage, logs, live rooms, join tickets and removing users from rooms.
 
+## Install
+
+In Claude Code: `/plugin install jsflow --marketplace precisit/jsflow-community` (Claude Code 2.1.275 or later), or `/plugin marketplace add precisit/jsflow-community` and then `/plugin install jsflow@jsflow`.
+
 ## What the skill runs
 
 - `npx jsflow-cli@<version> …`, the jsflow command line, pinned to one released version (and `jsflow …` when it is installed). The CLI has no dependencies and needs Node.js 20 or newer.
@@ -16,9 +20,9 @@ This plugin gives your coding agent one skill, `jsflow`. It teaches the agent to
 
 ## No account yet?
 
-Run `npx jsflow-cli@<version> signup`. It opens a page in your browser where you create your jsflow account (GitHub, Google or an email link) and approve the login: that is the only step a person must do. jsflow is in early access, by invitation: without one, the command ends with a link to the waitlist, https://jsflow.com/waitlist/.
+Run `npx jsflow-cli@<version> signup`. It opens a page in your browser where you create your jsflow account (GitHub, Google or an email link) and approve the login: that is the only step a person must do.
 
-Without an invitation your agent can still build: it can run on `http://localhost` or `127.0.0.1` with the shared demo app (up to 16 peers a room), whose key is in the [quick start](https://jsflow.com/docs/start/quick-start/). The demo app is shared, so the skill tells the agent to use a random room name. Your own app key, for your own domain, comes with an invitation.
+Building before you have a domain? The agent can create the app with `jsflow apps create <id> --dev`, which also allows `http://localhost` and `http://127.0.0.1` on any port. App ids are global, so the agent should pick one of its own. The Free plan needs no card.
 
 ## Example prompts
 
@@ -29,7 +33,7 @@ Without an invitation your agent can still build: it can run on `http://localhos
 5. "How many peer-minutes and relayed gigabytes did my jsflow app use this month?"
 6. "Add join tickets: my Node server signs a ticket for the signed-in user and the room, and the page joins with it. Keep the secret key out of the code."
 
-The login asks which scopes to approve. Prompt 5 needs only the `read` preset; prompts 3 and 4 need `dev`; prompt 6 creates a secret key, so it needs `full`. Approve the least that covers what you ask.
+The login asks which scopes to approve. Prompt 5 needs only the `read` preset; prompts 1, 3 and 4 need `dev` (they create an app and its publishable key); prompt 6 creates a secret key, so it needs `full`. Approve the least that covers what you ask.
 
 ## Troubleshooting
 

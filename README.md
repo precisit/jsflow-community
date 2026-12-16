@@ -17,8 +17,8 @@ elsewhere; this repository is where you talk to us and to each other.
 ## Examples
 
 [`examples/`](examples/) has small, complete pages that use the SDK, one folder each, with no build step: hello, presence,
-shared state, reliable chat, and join-ticket backends in Node, Python and Go. They use the shared demo key, which works on
-`http://localhost` only; use your own app's key from the dashboard for anything else.
+shared state, reliable chat, and join-ticket backends in Node, Python and Go. They carry a placeholder key: put your own app's
+publishable key from the dashboard in `APP` (an app created with `jsflow apps create <id> --dev` also works on `http://localhost`).
 
 Everything in this repository is **copied here from our main repository** with every release, so pull requests cannot be merged:
 tell us in an issue or a discussion what to change, and we change it at the source.
@@ -31,7 +31,7 @@ An Agent Skill teaches a coding agent to build with jsflow and to manage a jsflo
 - **Other agents** (Cursor, Codex, Gemini CLI and more): `npx skills add precisit/jsflow-community`.
 - **GitHub CLI:** `gh skill install precisit/jsflow-community jsflow`.
 
-No jsflow account yet? `npx jsflow-cli signup` opens a page where a person creates one and approves the login. jsflow is in early access, by invitation: [join the waitlist](https://jsflow.com/waitlist/).
+No jsflow account yet? `npx jsflow-cli signup` opens a page where a person creates one and approves the login.
 
 ## Licence
 

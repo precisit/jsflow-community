@@ -52,7 +52,7 @@
 <body>
 <main>
 <header><span class="wm"><span>js</span><b>flow</b></span> buzzers</header>
-<p id="note" hidden>Put your own app's publishable key in <code>APP</code> (dashboard, Keys). The shared demo key works on localhost only, and a phone cannot reach your computer's localhost: add this page's address to the app's origins: your computer's address on the same Wi-Fi, with the port (written as <code>http://</code>, the address and <code>:8080</code>), or your deployed URL.</p>
+<p id="note" hidden>Put your own app's publishable key in <code>APP</code> (dashboard, Keys). A phone cannot reach your computer's localhost: add this page's address to the app's origins: your computer's address on the same Wi-Fi, with the port (written as <code>http://</code>, the address and <code>:8080</code>), or your deployed URL.</p>
 <div id="host" hidden>
   <div class="join"><p id="qr"></p><p>Scan to join, or open</p><code id="link"></code></div>
   <div><h2 id="headline"></h2><ul id="who" aria-live="polite"></ul><button id="next">Next round</button></div>
@@ -64,8 +64,8 @@
 </main>
 
 <script type="module">
-const SDK = 'https://cdn.jsflow.com/v1.1.3/jsflow.js';
-const APP = 'pk_YOUR_APP_KEY'; // put your own app's publishable key here (the shared demo key works on localhost only)
+const SDK = 'https://cdn.jsflow.com/v1.3.1/jsflow.js';
+const APP = 'pk_YOUR_APP_KEY'; // put your own app's publishable key here
 
 // --- logic ---
 // The host's game: who is in, whose phone is which peer, the round, and the score. Players are kept by a token the phone remembers, so a phone that

@@ -11,7 +11,7 @@ import { IndexeddbPersistence } from 'y-indexeddb';
 import { Board, LOCAL, save, load, digest } from './board.js';
 import { toBoard, zoomAt, fit, bounds, union, topAt, handleAt, resize, box, hit, MIN_ZOOM, MAX_ZOOM } from './geom.js';
 import { throttle, batcher, smooth } from './rate.js';
-import { boardName, guest, cleanName, freeColour, initials, titleOf, people, touch, forget, boardList, parseIndex, ago, offlineNote, mergeNote, shareLink } from './logic.js';
+import { boardName, guest, cleanName, freeColour, initials, titleOf, people, touch, forget, boardList, parseIndex, ago, offlineNote, mergeNote, shareLink, joinErrorText } from './logic.js';
 import { diff, moveCaret } from './text.js';
 import { draw, palette, png, INKS, inkColour, NOTE_FONT } from './render.js';
 import { encode, toSvg } from './qr.js';
@@ -165,7 +165,7 @@ async function connect(b) {
     // The app joins the room; the provider only syncs over it. Keys, join tickets, region and relay stay yours.
     room = await join({ app: APP, room: b.name, ...(RELAY ? { iceTransportPolicy: 'relay' } : {}) });
   } catch (e) {
-    status(`Could not join (${e?.code ?? e?.message ?? e})`);
+    status(joinErrorText(e));
     return;
   }
   if (s !== b || b.offline) { room.leave(); return; }

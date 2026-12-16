@@ -102,6 +102,14 @@ export function mergeNote(sent, got) {
   return `Back online: sent ${n(sent)}, got ${n(got)}.`;
 }
 
+// The service's join refusals that mean the demo is busy, in /try/'s words (web 1037e598, GA review #5).
+const BUSY = 'The demo is busy right now. Try again in a minute.';
+const JOIN_TEXT = { too_many_rooms: BUSY, rate: BUSY, quota: 'The demo is busy: try again later.' };
+/** What the status line says when join() refuses: busy codes in words, any other code as it is. */
+export function joinErrorText(e) {
+  return JOIN_TEXT[e?.code] ?? `Could not join (${e?.code ?? e?.message ?? e})`;
+}
+
 // The address to share: this page, with the board's name and nothing else.
 export function shareLink(href, name) {
   const u = new URL(href);
