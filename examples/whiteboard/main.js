@@ -179,7 +179,7 @@ async function connect(b) {
   room.on('path', () => { if (!$('people-pop').hidden) peopleList(); });
   provider.on('synced', () => {
     b.synced = true; status();
-    if (!b.viewMoved) showAll(false);
+    showAll(false);
     if (b.merge) setTimeout(() => {   // count what arrives in the next moments too, then report
       if (s !== b || !b.merge) return;
       toast(mergeNote(b.merge.sent, b.merge.got.size)); b.merge = null;
@@ -274,9 +274,9 @@ function sizeCanvas() {
 }
 new ResizeObserver(sizeCanvas).observe(canvas);
 
-// Shows every shape (or the middle of an empty board).
+// Shows every shape (or the middle of an empty board). On its own (moved = false) only until the view is yours: panned, zoomed or drawn in.
 function showAll(moved = true) {
-  const b = s; if (!b) return;
+  const b = s; if (!b || (!moved && b.viewMoved)) return;
   b.view = fit(union(b.board.list().map(bounds)), scr.w, scr.h, 64);
   if (moved) b.viewMoved = true;
   frame();
@@ -340,7 +340,7 @@ canvas.addEventListener('pointerleave', (e) => { if (s && e.pointerType === 'mou
 let lastTap = { id: null, t: 0 };
 
 function begin(p, info) {
-  const b = s, board = b.board, bp = at(p);
+  const b = s, board = b.board, bp = at(p); b.viewMoved = true;   // the board syncing must not move the view under the pen
   const x = Math.round(bp.x), y = Math.round(bp.y);
   switch (ui.tool) {
     case 'pen': {

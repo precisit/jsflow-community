@@ -1,0 +1,12 @@
+{
+  "projectTitle": "jsflow community examples",
+  "description": "Runnable examples for the jsflow SDK (rooms of browsers that exchange messages directly): hello, presence, shared state, reliable chat, buzzers, shared drawing and a text editor, both with Yjs, and join-ticket backends in Node, Python and Go. Also the jsflow plugin for Claude Code.",
+  "excludeFolders": ["node_modules", "test"],
+  "rules": [
+    "The one-page examples load the SDK from the CDN at an exact version: keep the version in the URL (cdn.jsflow.com/v<version>/jsflow.js) and load nothing else.",
+    "Put your own app's publishable key (dashboard, Keys) in APP; the examples carry the placeholder pk_YOUR_APP_KEY.",
+    "Serve a page over HTTP, for example python3 -m http.server 8080, and open it in two tabs. A file:// page has no origin the service accepts.",
+    "An app created with `jsflow apps create <id> --dev` also accepts http://localhost; a phone needs the page's own address in the app's origins.",
+    "Join tickets for the SDK's ticket option are minted by a backend: examples/tickets has Node, Python and Go versions, standard library only."
+  ]
+}
