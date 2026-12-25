@@ -25,8 +25,10 @@ kept (the board) and what only travels (cursors, the laser).
 4. **Open it twice.** Open `http://localhost:5173/`: it starts a new board and adds its name to the address
    (`#…`). Open that address in a second window and draw in either one. **Share** shows a QR code and a link.
 
-A phone can't reach your `localhost`. To try one, serve the page where the phone can reach it (`npm run build`
-makes a static site in `dist/`), add that address to the app's origins, and scan the QR code.
+A phone can't reach your `localhost`, and your computer's `http://` address on the Wi-Fi doesn't work either: browsers
+have the encryption that jsflow uses only on secure pages (`https://`, or `localhost`). To try a phone, run
+`npm run build`, put `dist/` on any web host with `https://`, add that address to the app's origins, open it on your
+computer and scan the QR code.
 
 ## How it works
 

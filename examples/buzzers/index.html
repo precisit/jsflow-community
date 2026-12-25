@@ -3,8 +3,8 @@
   jsflow example: buzzers. A big screen hosts a quiz; phones join by QR code and press a buzzer; the screen says who was first and keeps the score.
   One peer decides, so there is one truth: a phone sends its press to the screen (sealed end to end: peers it passes through cannot read it), the first press to reach the screen wins, and
   the screen tells everyone the result. A phone that joins late, or reloads, is sent the scoreboard the moment it arrives.
-    cd examples && python3 -m http.server 8080      then open http://<this computer's address>:8080/buzzers/ on the big screen
-  Your app's origins must include that address: see the note in the page, and the README.
+    cd examples && python3 -m http.server 8080      then open http://localhost:8080/buzzers/, and its link in a second window as a phone
+  Real phones need the page at an https address that is among your app's origins: see the note in the page, and the README.
 -->
 <html lang="en">
 <head>
@@ -52,7 +52,7 @@
 <body>
 <main>
 <header><span class="wm"><span>js</span><b>flow</b></span> buzzers</header>
-<p id="note" hidden>Put your own app's publishable key in <code>APP</code> (dashboard, Keys). A phone cannot reach your computer's localhost: add this page's address to the app's origins: your computer's address on the same Wi-Fi, with the port (written as <code>http://</code>, the address and <code>:8080</code>), or your deployed URL.</p>
+<p id="note" hidden>Put your own app's publishable key in <code>APP</code> (dashboard, Keys). On this computer, open the page at <code>http://localhost:8080/buzzers/</code>. A phone needs an <code>https://</code> address: browsers have the encryption that jsflow uses only on secure pages. Deploy the page, or use an https tunnel to your computer, and add that address to the app's origins.</p>
 <div id="host" hidden>
   <div class="join"><p id="qr"></p><p>Scan to join, or open</p><code id="link"></code></div>
   <div><h2 id="headline"></h2><ul id="who" aria-live="polite"></ul><button id="next">Next round</button></div>
@@ -64,7 +64,7 @@
 </main>
 
 <script type="module">
-const SDK = 'https://cdn.jsflow.com/v1.3.3/jsflow.js';
+const SDK = 'https://cdn.jsflow.com/v1.3.4/jsflow.js';
 const APP = 'pk_YOUR_APP_KEY'; // put your own app's publishable key here
 
 // --- logic ---
@@ -101,13 +101,24 @@ function resultFor(view, token) {
 
 const { join } = await import(SDK);
 const $ = (id) => document.getElementById(id);
-if (APP.startsWith('pk_YOUR')) { $('note').hidden = false; throw new Error('put your own key in APP'); }
+if (APP.startsWith('pk_YOUR') || !isSecureContext) { $('note').hidden = false; throw new Error(isSecureContext ? 'put your own key in APP' : 'open this page over https, or on localhost'); }
 const play = location.search === '?play';
 if (!/^#[A-Za-z0-9_-]{1,64}$/.test(location.hash)) {
   const r = crypto.getRandomValues(new Uint8Array(12));
   location.hash = btoa(String.fromCharCode(...r)).replace(/\+/g, '-').replace(/\//g, '_');
 }
 const roomName = location.hash.slice(1);
+// Who this phone is, also after a reload: a token in the tab's sessionStorage. A duplicated tab starts with a copy of it, so each page holds a lock on
+// its token until it closes: a copy does not get the lock, and is a new player. Before join(), so that no message is missed while it waits.
+const hold = (t) => new Promise((done) => {
+  navigator.locks.request('buzzers:' + t, { signal: AbortSignal.timeout(1000) }, () => { done(true); return new Promise(() => {}); }).catch(() => done(false));
+});
+const newToken = () => crypto.randomUUID().slice(0, 8);
+let token = sessionStorage.getItem('buzzers-token') ?? newToken();
+if (play) {
+  if (!(await hold(token))) { token = newToken(); void hold(token); sessionStorage.removeItem('buzzers-name'); }
+  sessionStorage.setItem('buzzers-token', token);
+}
 const room = await join({ app: APP, room: roomName });
 // Messages are text, `kind` or `kind:payload`: from the screen `host` and `score:<scoreboard>`, from a phone `hi:<token and name>` and `buzz:<round>`.
 const read = (data) => { const t = new TextDecoder().decode(data), i = t.indexOf(':'); return i < 0 ? [t, ''] : [t.slice(0, i), t.slice(i + 1)]; };
@@ -144,8 +155,6 @@ if (!play) {
   render();
 } else {
   // ---- a phone ----
-  const token = sessionStorage.getItem('buzzers-token') ?? crypto.randomUUID().slice(0, 8);
-  sessionStorage.setItem('buzzers-token', token);
   $('phone').hidden = false;
   $('name').value = sessionStorage.getItem('buzzers-name') ?? 'Player ' + room.id;
   let host, view;

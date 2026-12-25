@@ -22,12 +22,15 @@ cd examples && python3 -m http.server 8080
 
 ### `buzzers/` on phones
 
-A phone cannot reach your computer's `localhost`, so this example's placeholder key (`APP` in the page; the page says so until you replace it) needs an app whose origins include the address your phones use. Make an app in the dashboard, put its publishable key in `APP`, and add the
-address your phones will use to the app's origins, either:
+Try it on one computer first: serve the folder as above, open `http://localhost:8080/buzzers/`, and open its link in a second window as a phone.
 
-- your computer's address on the same Wi-Fi: serve the folder as above, find your computer's address on that network (the one a phone
-  would type), add `http://`, that address and `:8080` to the app's origins, and open the same address plus `/buzzers/` on the big screen; or
-- the URL where you have deployed the page.
+A phone cannot reach your computer's `localhost`, and your computer's `http://` address on the Wi-Fi does not work either: browsers have the
+encryption that jsflow uses only on secure pages (`https://`, or `localhost`). So give the page an `https://` address, either:
+
+- deploy the `buzzers/` folder to any web host; or
+- keep serving it from your computer, through an https tunnel (Cloudflare Tunnel or ngrok, say).
+
+Add that address to your app's origins in the dashboard, and open it on the big screen, so that the QR code carries it.
 
 The screen shows a QR code and a link; scan it with a phone. The screen decides who pressed first and keeps the score, in its own page, and
 a reload of the screen keeps it (it is saved in the tab's session storage).

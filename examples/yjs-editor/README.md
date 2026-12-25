@@ -48,7 +48,7 @@ things: in each browser with `y-indexeddb`, or on your backend with `Y.encodeSta
 
 ## Not on localhost
 
-Another device cannot reach your `localhost`. Add the address it will use (your computer's address on the same
-network, or where you deployed the page) to the app's origins, and open that address instead.
-
-`npm run build` makes a static site in `dist/`, which any web host serves.
+Another device cannot reach your `localhost`, and your computer's `http://` address on the network does not work either:
+browsers have the encryption that jsflow uses only on secure pages (`https://`, or `localhost`). So run `npm run build`,
+put `dist/` on any web host with `https://`, add that address to the app's origins, open it on
+one device, and open the address it then shows (with its `#…`) on the other.
