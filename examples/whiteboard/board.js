@@ -9,12 +9,16 @@
 // two people changing the same thing (both dragging one note) end with one result on every screen. A line's points
 // are appended while it is drawn, so the others see it grow. Undo takes back this page's own changes only.
 import * as Y from 'yjs';
-import { above, byOrder } from './order.js';
+import { above, inOrder } from './order.js';
 
 // The origin of every change this page makes: Y.UndoManager tracks only these.
 export const LOCAL = 'local';
 
 const FIELDS = ['type', 'x', 'y', 'w', 'h', 'color', 'size', 'z', 'pen'];
+const TYPES = new Set(['line', 'box', 'ellipse', 'arrow', 'note']);
+// Any page can write into the shared data, so what is read from it is checked, by every page in the same way: a shape
+// that is none is left out, and a field that is not what it should be counts as not there.
+const place = (v) => typeof v === 'number' && Math.abs(v) <= 1e9;   // not for NaN
 
 export function newId(random = (n) => crypto.getRandomValues(new Uint8Array(n))) {
   return [...random(8)].map((b) => (b % 36).toString(36)).join('');
@@ -60,15 +64,17 @@ export class Board {
     return id;
   }
 
+  _map(id) { const m = this.shapes.get(id); return m instanceof Y.Map ? m : null; }
+
   // Appends points (x, y, pressure, …, relative to the line's origin) to a line being drawn.
   append(id, pts) {
-    const a = this.shapes.get(id)?.get('pts');
-    if (a && pts.length) this._t(() => a.push(pts.map(Math.round)));
+    const a = this._map(id)?.get('pts');
+    if (a instanceof Y.Array && pts.length) this._t(() => a.push(pts.map(Math.round)));
   }
 
   // Sets fields of one shape (x, y, w, h, color, …). Ids that are gone (someone deleted them) are skipped.
   set(id, fields) {
-    const m = this.shapes.get(id);
+    const m = this._map(id);
     if (!m) return;
     this._t(() => { for (const [k, v] of Object.entries(fields)) if (m.get(k) !== v) m.set(k, typeof v === 'number' ? Math.round(v) : v); });
   }
@@ -77,7 +83,7 @@ export class Board {
   moveFrom(from, dx, dy) {
     this._t(() => {
       for (const [id, p] of from) {
-        const m = this.shapes.get(id);
+        const m = this._map(id);
         if (m) { m.set('x', Math.round(p.x + dx)); m.set('y', Math.round(p.y + dy)); }
       }
     });
@@ -89,14 +95,14 @@ export class Board {
     this._t(() => {
       let keys = this.list().map((s) => s.z);
       for (const id of ids) {
-        const m = this.shapes.get(id);
+        const m = this._map(id);
         if (!m) continue;
         const z = above(keys); m.set('z', z); keys = [...keys, z];
       }
     });
   }
 
-  text(id) { return this.shapes.get(id)?.get('text') ?? null; }
+  text(id) { const t = this._map(id)?.get('text'); return t instanceof Y.Text ? t : null; }
 
   // Applies one textarea change to a note's Y.Text (see text.js diff()).
   editText(id, { index, remove, insert }) {
@@ -109,25 +115,43 @@ export class Board {
   get(id) {
     let s = this._cache.get(id);
     if (s) return s;
-    const m = this.shapes.get(id);
-    if (!(m instanceof Y.Map)) return null;
+    const m = this._map(id);
+    if (!m || !TYPES.has(m.get('type'))) return null;
     s = { id };
     for (const k of FIELDS) { const v = m.get(k); if (v !== undefined) s[k] = v; }
-    s.x ??= 0; s.y ??= 0; s.w ??= 0; s.h ??= 0; s.z ??= 0;
-    const pts = m.get('pts'); if (pts) s.pts = pts.toArray();
-    const text = m.get('text'); if (text) s.text = text.toString();
+    s.x ??= 0; s.y ??= 0; s.w ??= 0; s.h ??= 0;
+    if (![s.x, s.y, s.w, s.h].every(place)) return null;
+    if (!Number.isFinite(s.z)) s.z = 0;
+    if (typeof s.color !== 'string') delete s.color;
+    if (!(place(s.size) && s.size > 0 && s.size <= 1000)) delete s.size;
+    const pts = m.get('pts'), text = m.get('text');
+    if (pts instanceof Y.Array) {
+      s.pts = pts.toArray();
+      if (!s.pts.every(place)) s.pts = s.pts.filter((_, i, all) => all.slice(i - i % 3, i - i % 3 + 3).every(place));   // without the points that are none
+    } else if (s.type === 'line') return null;
+    if (text instanceof Y.Text) s.text = text.toString();
     this._cache.set(id, s);
     return s;
   }
 
   // Every shape in draw order (bottom first).
   list() {
-    if (!this._list) this._list = [...this.shapes.keys()].map((id) => this.get(id)).filter(Boolean).sort(byOrder);
+    if (!this._list) this._list = inOrder([...this.shapes.keys()].map((id) => this.get(id)).filter(Boolean));
     return this._list;
   }
 
-  undo() { this.undoManager.undo(); }
-  redo() { this.undoManager.redo(); }
+  // Undo and redo go one step at a time. False: there was a step, but nothing left of it to take back, because others
+  // have since changed or deleted the same thing. Y.UndoManager by itself then goes on to the step before, and a box that
+  // someone else resized would be gone altogether. So it gets to see only the last step.
+  undo() { return this._one(this.undoManager.undoStack, () => this.undoManager.undo()); }
+  redo() { return this._one(this.undoManager.redoStack, () => this.undoManager.redo()); }
+  _one(steps, go) {
+    // A step that removed all it had added (an arrow that was only a tap) is none.
+    while (steps.length && Y.equalDeleteSets(steps.at(-1).insertions, steps.at(-1).deletions)) steps.pop();
+    if (!steps.length) return true;
+    const before = steps.splice(0, steps.length - 1);
+    try { return go() !== null; } finally { steps.unshift(...before); }
+  }
   // Starts a new undo step (at the start of each gesture), so two quick lines undo one at a time.
   step() { this.undoManager.stopCapturing(); }
 }

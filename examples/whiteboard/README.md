@@ -42,6 +42,8 @@ computer and scan the QR code.
 - **The board** is one Yjs document. Two people changing different things about one shape both keep their
   change; two dragging the same note end with it in one place on every screen. A line's points are appended while
   it is drawn, so the others see it grow.
+- **Undo** takes back your own steps, one at a press. If someone else has since changed the same thing, theirs stays
+  and the page says so. (`Y.UndoManager` alone would go on to an older step: see `undo()` in `board.js`.)
 - **The room** carries the changes. A small change travels as one datagram to everyone; a joiner gets the whole
   board from one peer over a reliable stream. The people list shows how you reach each person: direct, via relay,
   or via the others (`room.path()`). Add `?relay=1` to the address to send every link through the relay, as on a

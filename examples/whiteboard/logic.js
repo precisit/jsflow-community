@@ -17,7 +17,7 @@ export function guest(random) {
   return { name: `Guest ${n}`, color: PEOPLE_COLOURS[random[2] % PEOPLE_COLOURS.length] };
 }
 
-// One colour per person (S51 in the brand's terms: a peer keeps one colour on every screen). Colours are picked at
+// One colour per person: a peer keeps one colour on every screen. Colours are picked at
 // random, so two people can draw the same one: then the one with the higher Yjs client id moves to the first colour
 // nobody has. Everyone applies the same rule, so it settles after one change.
 export function freeColour(states, me, mine) {
@@ -38,11 +38,20 @@ export function cleanName(s) {
   return t || null;
 }
 
+// What another page says of itself, checked field by field: { user, cursor, sel, laser }, or null when there is no name.
+export function presence(st) {
+  const u = st?.user, c = st?.cursor, near = (v) => typeof v === 'number' && Math.abs(v) <= 1e9;
+  if (!u || typeof u.name !== 'string') return null;
+  return { user: { name: u.name.slice(0, 24), color: typeof u.color === 'string' ? u.color : PEOPLE_COLOURS[0], ...(typeof u.peer === 'string' && { peer: u.peer }) },
+    cursor: near(c?.x) && near(c?.y) ? { x: c.x, y: c.y } : null, sel: Array.isArray(st.sel) ? st.sel.filter((id) => typeof id === 'string').slice(0, 50) : [], laser: Boolean(st.laser) };
+}
+
 // Who is on the board: the awareness states (client id -> state) as a list, me first, then by name. `pathOf(peer)`
 // says how this page reaches that peer ('direct', 'relay', 'mesh' or null, from room.path()).
 export function people(states, me, pathOf = () => null) {
   return [...states]
-    .filter(([, s]) => s && s.user && typeof s.user.name === 'string')
+    .map(([id, s]) => [id, presence(s)])
+    .filter(([, s]) => s)
     .map(([id, s]) => ({ id, name: s.user.name, color: s.user.color, me: id === me, path: id === me ? null : (s.user.peer ? pathOf(s.user.peer) : null) }))
     .sort((a, b) => (b.me - a.me) || a.name.localeCompare(b.name) || a.id - b.id);
 }
@@ -102,7 +111,7 @@ export function mergeNote(sent, got) {
   return `Back online: sent ${n(sent)}, got ${n(got)}.`;
 }
 
-// The service's join refusals that mean the demo is busy, in /try/'s words (web 1037e598, GA review #5).
+// The service's join refusals that mean the demo is busy, in the words of jsflow.com/try/.
 const BUSY = 'The demo is busy right now. Try again in a minute.';
 const JOIN_TEXT = { too_many_rooms: BUSY, rate: BUSY, quota: 'The demo is busy: try again later.' };
 /** What the status line says when join() refuses: busy codes in words, any other code as it is. */

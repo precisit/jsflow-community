@@ -9,9 +9,9 @@ import { JsflowProvider } from 'y-jsflow';
 import { Awareness } from 'y-protocols/awareness';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import { Board, LOCAL, save, load, digest } from './board.js';
-import { toBoard, zoomAt, fit, bounds, union, topAt, handleAt, resize, box, hit, MIN_ZOOM, MAX_ZOOM } from './geom.js';
+import { toBoard, zoomAt, fit, fitAll, bounds, union, topAt, handleAt, resize, box, hit, MIN_ZOOM, MAX_ZOOM } from './geom.js';
 import { throttle, batcher, smooth } from './rate.js';
-import { boardName, guest, cleanName, freeColour, initials, titleOf, people, touch, forget, boardList, parseIndex, ago, offlineNote, mergeNote, shareLink, joinErrorText } from './logic.js';
+import { boardName, guest, cleanName, freeColour, initials, titleOf, people, presence, touch, forget, boardList, parseIndex, ago, offlineNote, mergeNote, shareLink, joinErrorText } from './logic.js';
 import { diff, moveCaret } from './text.js';
 import { draw, palette, png, INKS, inkColour, NOTE_FONT } from './render.js';
 import { encode, toSvg } from './qr.js';
@@ -234,7 +234,7 @@ const sendMe = throttle(() => { if (s?.provider) s.provider.awareness.setLocalSt
 function others() {
   const b = s; if (!b?.provider) return [];
   const out = [];
-  for (const [id, st] of b.provider.awareness.getStates()) if (id !== b.doc.clientID && st?.user) out.push({ id, ...st });
+  for (const [id, st] of b.provider.awareness.getStates()) { const o = id === b.doc.clientID ? null : presence(st); if (o) out.push({ id, ...o }); }
   return out;
 }
 
@@ -277,7 +277,7 @@ new ResizeObserver(sizeCanvas).observe(canvas);
 // Shows every shape (or the middle of an empty board). On its own (moved = false) only until the view is yours: panned, zoomed or drawn in.
 function showAll(moved = true) {
   const b = s; if (!b || (!moved && b.viewMoved)) return;
-  b.view = fit(union(b.board.list().map(bounds)), scr.w, scr.h, 64);
+  b.view = fitAll(b.board.list().map(bounds), scr.w, scr.h, 64);
   if (moved) b.viewMoved = true;
   frame();
 }
@@ -570,16 +570,16 @@ function tools() {
 }
 dark.addEventListener('change', tools);
 const deleteSelection = () => { if (!s?.sel.size) return; s.board.step(); s.board.remove([...s.sel]); s.sel = new Set(); sendMe(); tools(); };
-$('undo').onclick = () => { s?.board.undo(); tools(); };
-$('redo').onclick = () => { s?.board.redo(); tools(); };
+const back = (how) => { if (s?.board[how]() === false) toast('Someone else has changed that since, so it stays as it is.'); tools(); };   // how: 'undo' or 'redo'
+$('undo').onclick = () => back('undo'); $('redo').onclick = () => back('redo');
 $('delete').onclick = deleteSelection;
 
 const KEYS = { v: 'select', p: 'pen', e: 'eraser', r: 'box', o: 'ellipse', a: 'arrow', n: 'note', l: 'laser' };
 addEventListener('keydown', (e) => {
   if (!s || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
   const mod = e.metaKey || e.ctrlKey;
-  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? s.board.redo() : s.board.undo(); tools(); return; }
-  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); s.board.redo(); tools(); return; }
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); back(e.shiftKey ? 'redo' : 'undo'); return; }
+  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); back('redo'); return; }
   if (mod) return;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSelection(); return; }
   if (e.key === 'Escape') { s.sel = new Set(); sendMe(); closePops(); $('share').hidden = true; tools(); frame(); return; }

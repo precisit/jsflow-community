@@ -5,8 +5,8 @@
   "rules": [
     "The one-page examples load the SDK from the CDN at an exact version: keep the version in the URL (cdn.jsflow.com/v<version>/jsflow.js) and load nothing else.",
     "Put your own app's publishable key (dashboard, Keys) in APP; the examples carry the placeholder pk_YOUR_APP_KEY.",
-    "Serve a page over HTTP, for example python3 -m http.server 8080, and open it in two tabs. A file:// page has no origin the service accepts.",
-    "An app created with `jsflow apps create <id> --dev` also accepts http://localhost; a phone needs the page's own address in the app's origins.",
+    "Serve a page from http://localhost, for example python3 -m http.server 8080, and open it in two tabs. A file:// page has no origin the service accepts.",
+    "An app created with `jsflow apps create <id> --dev` also accepts http://localhost; a phone needs the page at an https:// address that is among the app's origins: over plain http, other than localhost, the SDK cannot join.",
     "Join tickets for the SDK's ticket option are minted by a backend: examples/tickets has Node, Python and Go versions, standard library only."
   ]
 }

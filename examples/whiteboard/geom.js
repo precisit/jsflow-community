@@ -25,6 +25,17 @@ export function fit(box, width, height, margin = 40) {
   return { x: box.x + box.w / 2 - width / 2 / zoom, y: box.y + box.h / 2 - height / 2 / zoom, zoom };
 }
 
+// The view that shows all of these boxes. When they lie too far apart for the smallest zoom, the middle of them may be
+// empty: then the view shows those that lie together where most of them are.
+export function fitAll(boxes, width, height, margin = 40) {
+  const all = union(boxes);
+  if (!all || (all.w * MIN_ZOOM <= width && all.h * MIN_ZOOM <= height)) return fit(all, width, height, margin);
+  const middle = (vs) => vs.sort((a, b) => a - b)[vs.length >> 1];
+  const mx = middle(boxes.map((b) => b.x)), my = middle(boxes.map((b) => b.y)), far = (b) => Math.hypot(b.x - mx, b.y - my);
+  const near = boxes.filter((b) => (Math.abs(b.x - mx) + b.w) * 2 * MIN_ZOOM <= width && (Math.abs(b.y - my) + b.h) * 2 * MIN_ZOOM <= height);
+  return fit(union(near) ?? boxes.reduce((a, b) => (far(b) < far(a) ? b : a)), width, height, margin);
+}
+
 // The smallest box around a shape, with w and h never negative.
 export function bounds(s) {
   if (s.type === 'line') {

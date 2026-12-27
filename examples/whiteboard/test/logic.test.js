@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { above, byOrder } from '../order.js';
-import { toBoard, toScreen, zoomAt, fit, bounds, union, hit, topAt, handles, handleAt, resize, box } from '../geom.js';
+import { toBoard, toScreen, zoomAt, fit, bounds, union, hit, topAt, handles, handleAt, resize, box, fitAll } from '../geom.js';
 import { throttle, batcher, smooth } from '../rate.js';
-import { boardName, guest, cleanName, people, touch, forget, boardList, parseIndex, ago, offlineNote, mergeNote, shareLink, joinErrorText, PEOPLE_COLOURS } from '../logic.js';
+import { boardName, guest, cleanName, people, touch, forget, boardList, parseIndex, ago, offlineNote, mergeNote, shareLink, joinErrorText, PEOPLE_COLOURS, presence } from '../logic.js';
 import { diff, moveCaret } from '../text.js';
 
 test('order: a new shape goes on top; equal z is decided by id', () => {
@@ -207,4 +207,19 @@ test('join refusals: a busy demo in /try/\'s words, any other code as it is', ()
   assert.equal(joinErrorText({ code: 'quota' }), 'The demo is busy: try again later.');
   assert.equal(joinErrorText({ code: 'room_full' }), 'Could not join (room_full)');
   assert.equal(joinErrorText(new Error('offline')), 'Could not join (offline)');
+});
+
+test('logic: what another page says of itself is checked', () => {
+  for (const st of [null, 5, {}, { user: null }, { user: { name: 5 } }, { user: { name: { a: 1 } } }]) assert.equal(presence(st), null);
+  assert.deepEqual(presence({ user: { name: 'Ada', color: '#fff', peer: 'p1' }, cursor: { x: 1, y: 2 }, sel: ['a'], laser: true, tool: 'pen' }), { user: { name: 'Ada', color: '#fff', peer: 'p1' }, cursor: { x: 1, y: 2 }, sel: ['a'], laser: true });
+  const odd = presence({ user: { name: 'x'.repeat(100), color: 7, peer: {} }, cursor: { x: NaN, y: 'a' }, sel: 5, laser: {} });
+  assert.deepEqual([odd.user.name.length, typeof odd.user.color, odd.user.peer, odd.cursor, odd.sel], [24, 'string', undefined, null, []]);
+  assert.deepEqual(people([[1, { user: { name: 5 } }], [2, { user: { name: 'Bo' } }]], 2).map((p) => p.name), ['Bo']);
+});
+
+test('geom: the view of everything, also when one shape is very far away', () => {
+  const near = Array.from({ length: 9 }, (_, i) => ({ x: 100 * i, y: 50, w: 80, h: 40 })), all = fit(union(near), 800, 600);
+  assert.deepEqual(fitAll(near, 800, 600), all); assert.deepEqual(fitAll([], 800, 600), fit(null, 800, 600));
+  const v = fitAll([...near, { x: 1e9, y: -1e9, w: 10, h: 10 }], 800, 600); assert.deepEqual(v, all, 'as if it were not there');
+  const apart = [{ x: 0, y: 0, w: 10, h: 10 }, { x: 90000, y: 90000, w: 10, h: 10 }, { x: 90000, y: 0, w: 10, h: 10 }, { x: 0, y: 90000, w: 10, h: 10 }]; assert.ok(Object.values(fitAll(apart, 800, 600)).every(Number.isFinite));
 });
