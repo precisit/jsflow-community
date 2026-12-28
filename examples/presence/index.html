@@ -43,8 +43,9 @@ function createPicture(now = () => Date.now()) {
   return {
     update(id, { name, section }) { peers.set(id, { name, section, seen: now() }); },
     remove(id) { peers.delete(id); },
-    // Sorted by id so every browser lists the same order; a peer we have not heard from lately is idle.
-    list: () => [...peers].sort((a, b) => a[0] - b[0]).map(([id, p]) => ({ id, ...p, idle: now() - p.seen > IDLE_AFTER_MS })),
+    // Only those who are here (room.peers()): a message may still come from a peer that is gone, such as a page hidden in desktop Safari, whose
+    // timers run on. Sorted by id so every browser lists the same order; a peer we have not heard from lately is idle.
+    list: (here) => [...peers].filter(([id]) => here.includes(id)).sort((a, b) => a[0] - b[0]).map(([id, p]) => ({ id, ...p, idle: now() - p.seen > IDLE_AFTER_MS })),
   };
 }
 // One colour per peer, the same on every screen: derived from the id alone.
@@ -81,7 +82,7 @@ const announce = () => room.broadcast(encode(), { channel: PRESENCE });
 setInterval(() => { announce(); render(); }, HEARTBEAT_MS);   // the heartbeat repairs lost broadcasts, and refreshes "idle"
 
 function render() {
-  const rows = [{ id: room.id, ...me, idle: false, self: true }, ...picture.list()];
+  const rows = [{ id: room.id, ...me, idle: false, self: true }, ...picture.list(room.peers())];
   $('who').replaceChildren(...rows.map((p) => {
     const li = document.createElement('li'); if (p.idle) li.className = 'idle';
     const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = colourOf(p.id);

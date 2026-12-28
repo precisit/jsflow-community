@@ -46,7 +46,9 @@ function createStore(self) {
     // A local edit: returns the change to broadcast.
     set(key, value) { const e = { value, clock: ++clock, by: self }; entries.set(key, e); return { key, ...e }; },
     // A change from elsewhere: keeps the highest (clock, by). Returns true if it changed anything here.
+    // Another page can send anything. A counter goes up by one for each edit, so one above the time in ms is no counter.
     apply({ key, value, clock: c, by }) {
+      if (!Number.isSafeInteger(c) || c < 1 || c > Date.now() || !Number.isSafeInteger(by)) return false;
       clock = Math.max(clock, c);          // never issue a counter lower than one we have seen
       const e = { value, clock: c, by };
       if (!wins(e, entries.get(key))) return false;
